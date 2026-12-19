@@ -1,0 +1,19 @@
+{
+  "name": "Khánh Nhân — Menu Gọi Món & Admin",
+  "short_name": "Khánh Nhân",
+  "description": "Ứng dụng gọi món QR & quản lý đơn hàng, sổ ghi nợ thời gian thực cho Quán Nước Khánh Nhân",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0f19",
+  "theme_color": "#0b0f19",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
