@@ -2,7 +2,7 @@ export const CATEGORIES = [
   { id: 'all', label: 'Tất cả' },
   { id: 'drinks', label: 'Nước giải khát & Bia lẻ' },
   { id: 'crates', label: 'Bia thùng' },
-  { id: 'tobacco', label: 'Thuốc lá & Phụ kiện' },
+  { id: 'tobacco', label: 'Cà phê & Thuốc lá' },
 ];
 
 export const QUICK_NOTES = {
