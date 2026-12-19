@@ -365,6 +365,9 @@ export default function AdminDashboard({
       const pCase = vDraft.case !== undefined ? Number(vDraft.case) : Number(pricing.variantPrices?.case || 0);
       if (pPack > 0) variantPrices.pack = Math.round(pPack);
       if (pCase > 0) variantPrices.case = Math.round(pCase);
+    } else if (item.sellMode === 'pack_only') {
+      const pPack = vDraft.pack !== undefined ? Number(vDraft.pack) : Number(pricing.variantPrices?.pack || 0);
+      if (pPack > 0) variantPrices.pack = Math.round(pPack);
     }
 
     const now = new Date();
@@ -1342,7 +1345,13 @@ export default function AdminDashboard({
                         {pricing.deltaText && <span className="text-[10px] text-slate-400">({pricing.deltaText})</span>}
                       </div>
                       {item.sellMode === 'can' && (
-                        <div className="text-[10px] text-sky-400 font-semibold mt-0.5">Nước ngọt lon • Hỗ trợ Lẻ / Lốc 6 / Thùng 24</div>
+                        <div className="text-[10px] text-sky-400 font-semibold mt-0.5">Hỗ trợ Lẻ / Lốc 6 / Thùng 24</div>
+                      )}
+                      {item.sellMode === 'pack_only' && (
+                        <div className="text-[10px] text-sky-400 font-semibold mt-0.5">Hỗ trợ Lẻ / Lốc 4</div>
+                      )}
+                      {item.sellMode === 'beer_crate' && (
+                        <div className="text-[10px] text-sky-400 font-semibold mt-0.5">Bia thùng • Tự tính Không đá (-5k) & Nửa thùng (1/2 giá)</div>
                       )}
                     </div>
                   </div>
@@ -1395,12 +1404,12 @@ export default function AdminDashboard({
                     </div>
                   </div>
 
-                  {/* Variant Custom Prices for Canned Drinks Only */}
+                  {/* Variant Custom Prices */}
                   {item.sellMode === 'can' && (
                     <div className="grid grid-cols-2 gap-2 pt-1 border-t border-white/10">
                       <div>
                         <label className="text-[10px] font-bold text-slate-400 block mb-1">
-                          Giá Lốc 6 lon <span className="opacity-70">(auto: {formatShortK((Number(valPrice) || pricing.currentPrice) * 6)})</span>
+                          Giá Lốc 6 {(item.badge || 'lon').toLowerCase()} <span className="opacity-70">(auto: {formatShortK((Number(valPrice) || pricing.currentPrice) * 6)})</span>
                         </label>
                         <input
                           type="number"
@@ -1414,7 +1423,7 @@ export default function AdminDashboard({
                       </div>
                       <div>
                         <label className="text-[10px] font-bold text-slate-400 block mb-1">
-                          Giá Thùng 24 lon <span className="opacity-70">(auto: {formatShortK((Number(valPrice) || pricing.currentPrice) * 24)})</span>
+                          Giá Thùng 24 {(item.badge || 'lon').toLowerCase()} <span className="opacity-70">(auto: {formatShortK((Number(valPrice) || pricing.currentPrice) * 24)})</span>
                         </label>
                         <input
                           type="number"
@@ -1426,6 +1435,22 @@ export default function AdminDashboard({
                           className="w-full px-2.5 py-1.5 rounded-xl glass-panel text-xs font-bold"
                         />
                       </div>
+                    </div>
+                  )}
+                  {item.sellMode === 'pack_only' && (
+                    <div className="pt-1 border-t border-white/10">
+                      <label className="text-[10px] font-bold text-slate-400 block mb-1">
+                        Giá Lốc 4 {(item.badge || 'hộp').toLowerCase()} <span className="opacity-70">(auto: {formatShortK((Number(valPrice) || pricing.currentPrice) * 4)})</span>
+                      </label>
+                      <input
+                        type="number"
+                        step="1000"
+                        min="0"
+                        placeholder={`${(Number(valPrice) || pricing.currentPrice) * 4}`}
+                        value={packVal}
+                        onChange={(e) => setVariantInputs((p) => ({ ...p, [item.id]: { ...vDraft, pack: e.target.value } }))}
+                        className="w-full px-2.5 py-1.5 rounded-xl glass-panel text-xs font-bold"
+                      />
                     </div>
                   )}
 

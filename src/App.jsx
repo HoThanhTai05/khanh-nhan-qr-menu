@@ -477,9 +477,13 @@ export default function App() {
                         <div className="text-[11px] text-slate-400 mt-0.5 truncate">
                           {item.sellMode === 'can'
                             ? 'Lẻ / Lốc 6 / Thùng 24'
-                            : QUICK_NOTES[item.category]?.length
-                              ? '+ Chọn đá / ghi chú'
-                              : 'Chạm ảnh xem lớn'}
+                            : item.sellMode === 'pack_only'
+                              ? 'Lẻ / Lốc 4'
+                              : item.sellMode === 'beer_crate'
+                                ? 'Nguyên thùng / Không đá (-5k) / Nửa thùng'
+                                : QUICK_NOTES[item.category]?.length
+                                  ? '+ Chọn đá / ghi chú'
+                                  : 'Chạm ảnh xem lớn'}
                         </div>
                       )}
                     </div>
@@ -577,7 +581,7 @@ export default function App() {
               {detailVariants.length > 1 && (
                 <div className="space-y-1.5">
                   <div className="text-xs font-bold uppercase text-slate-400">Chọn quy cách bán</div>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className={`grid gap-2 ${detailVariants.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
                     {detailVariants.map((v) => {
                       const active = v.key === activeDetailVariant.key;
                       return (
