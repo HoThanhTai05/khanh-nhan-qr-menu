@@ -69,6 +69,12 @@ export default function AdminDashboard({
   const [debtorName, setDebtorName] = useState('');
   const [debtNote, setDebtNote] = useState('');
 
+  // Freeform retail debt mode ('menu' | 'custom')
+  const [debtInputMode, setDebtInputMode] = useState('menu');
+  const [customDebtorName, setCustomDebtorName] = useState('');
+  const [customDebtNote, setCustomDebtNote] = useState('');
+  const [customDebtRows, setCustomDebtRows] = useState([{ name: '', qty: 1, price: '' }]);
+
   // Price manager
   const [priceSearch, setPriceSearch] = useState('');
   const [priceCat, setPriceCat] = useState('all');
@@ -263,6 +269,71 @@ export default function AdminDashboard({
     else setDebtDraft({});
     setSaveDebtCtx(null);
     showToast(`Đã ghi nợ ${formatVND(total)} cho ${entry.debtorName}`);
+  };
+
+  const customDebtTotal = useMemo(() => {
+    return customDebtRows.reduce((sum, r) => {
+      const qty = Math.max(1, Number(r.qty) || 1);
+      const price = Math.max(0, Number(r.price) || 0);
+      return sum + qty * price;
+    }, 0);
+  }, [customDebtRows]);
+
+  const handleSaveCustomDebt = () => {
+    const cleanDebtor = customDebtorName.trim();
+    if (!cleanDebtor) {
+      showToast('Vui lòng nhập tên người nợ!');
+      return;
+    }
+    const validItems = customDebtRows
+      .map((r, idx) => {
+        const name = (r.name || '').trim();
+        const qty = Math.max(1, Math.round(Number(r.qty) || 1));
+        const unitPrice = Math.round(Number(r.price) || 0);
+        if (!name || unitPrice <= 0) return null;
+        return {
+          itemId: `manual_${Date.now()}_${idx}`,
+          name,
+          variantKey: 'manual',
+          variantLabel: 'Bán lẻ',
+          unitPrice,
+          price: unitPrice,
+          qty,
+          lineTotal: unitPrice * qty,
+          note: '',
+        };
+      })
+      .filter(Boolean);
+
+    if (validItems.length === 0) {
+      showToast('Vui lòng nhập ít nhất 1 sản phẩm có tên và giá tiền (> 0đ)!');
+      return;
+    }
+
+    const now = new Date();
+    const total = validItems.reduce((s, i) => s + i.lineTotal, 0);
+    const entry = {
+      id: `debt_${Date.now()}_${Math.floor(Math.random() * 999)}`,
+      debtorName: cleanDebtor,
+      note: customDebtNote.trim(),
+      items: validItems,
+      subtotal: total,
+      total,
+      fromOrderId: null,
+      createdAt: now.toISOString(),
+      priceSnapshotAt: now.toISOString(),
+      dateKey: formatDateKey(now),
+      timeHM: formatTimeHM(now),
+      timeStr: formatFullDateTime(now),
+      paid: false,
+      paidAt: null,
+      paidDateKey: null,
+    };
+    syncService.saveDebts([entry, ...syncService.getDebts()]);
+    setCustomDebtorName('');
+    setCustomDebtNote('');
+    setCustomDebtRows([{ name: '', qty: 1, price: '' }]);
+    showToast(`Đã ghi nợ tự do ${formatVND(total)} cho ${entry.debtorName}`);
   };
 
   // Price editor save handler
@@ -771,8 +842,161 @@ export default function AdminDashboard({
       {/* TAB 2: DEBT LEDGER */}
       {tab === 'debt' && (
         <section className="px-4 pt-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Quick Picker */}
+          {/* Quick Picker + Freeform Retail Debt */}
           <div className="lg:col-span-6 glass-panel rounded-3xl p-4 space-y-3.5">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-black/5 dark:bg-white/[0.04]">
+              <button
+                onClick={() => setDebtInputMode('menu')}
+                className={`py-2 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 ${
+                  debtInputMode === 'menu' ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-amber-500'
+                }`}
+              >
+                <PlusCircle className="w-3.5 h-3.5" /> Chọn từ Menu
+              </button>
+              <button
+                onClick={() => setDebtInputMode('custom')}
+                className={`py-2 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 ${
+                  debtInputMode === 'custom' ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-amber-500'
+                }`}
+              >
+                <Pencil className="w-3.5 h-3.5" /> Ghi nợ tự do
+              </button>
+            </div>
+
+            {debtInputMode === 'custom' ? (
+              <div className="space-y-3.5">
+                <div>
+                  <h3 className="font-extrabold text-sm sm:text-base flex items-center gap-2">
+                    <NotebookPen className="w-4 h-4 text-amber-500" /> Ghi nợ tự do (Bán lẻ ngoài menu)
+                  </h3>
+                  <p className="text-[11px] text-slate-400">Tự nhập tên sản phẩm, số lượng, giá tiền và tên người nợ</p>
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold uppercase text-slate-400 block mb-1">Tên người nợ *</label>
+                  <input
+                    value={customDebtorName}
+                    onChange={(e) => setCustomDebtorName(e.target.value)}
+                    placeholder="Ví dụ: Anh Tuấn, Cô Ba..."
+                    className="w-full px-3.5 py-2.5 rounded-xl glass-panel text-sm font-semibold"
+                  />
+                  {knownDebtors.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {knownDebtors.map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => setCustomDebtorName(n)}
+                          className="px-2.5 py-1 rounded-lg glass-panel text-xs font-semibold hover:border-amber-500/40"
+                        >
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold uppercase text-slate-400">Sản phẩm & Giá tiền *</label>
+                    <button
+                      type="button"
+                      onClick={() => setCustomDebtRows((rows) => [...rows, { name: '', qty: 1, price: '' }])}
+                      className="text-xs font-bold text-amber-500 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-amber-500/10"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Thêm dòng
+                    </button>
+                  </div>
+
+                  {customDebtRows.map((row, idx) => (
+                    <div key={idx} className="rounded-2xl glass-panel p-2.5 space-y-2 border border-white/5">
+                      <div className="flex items-center gap-2">
+                        <input
+                          value={row.name}
+                          onChange={(e) =>
+                            setCustomDebtRows((rows) =>
+                              rows.map((r, i) => (i === idx ? { ...r, name: e.target.value } : r))
+                            )
+                          }
+                          placeholder={`Tên sản phẩm ${idx + 1} (VD: Nước đá, Bánh mì, Thẻ cào...)`}
+                          className="flex-1 px-3 py-2 rounded-xl bg-black/5 dark:bg-white/[0.04] text-sm font-semibold"
+                        />
+                        {customDebtRows.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setCustomDebtRows((rows) => rows.filter((_, i) => i !== idx))}
+                            className="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0"
+                            title="Xóa dòng"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-12 gap-2">
+                        <div className="col-span-4">
+                          <label className="text-[10px] font-bold text-slate-400 block mb-0.5">Số lượng</label>
+                          <input
+                            type="number"
+                            min="1"
+                            inputMode="numeric"
+                            value={row.qty}
+                            onChange={(e) =>
+                              setCustomDebtRows((rows) =>
+                                rows.map((r, i) => (i === idx ? { ...r, qty: e.target.value } : r))
+                              )
+                            }
+                            className="w-full px-3 py-2 rounded-xl bg-black/5 dark:bg-white/[0.04] text-sm font-bold text-center"
+                          />
+                        </div>
+                        <div className="col-span-8">
+                          <label className="text-[10px] font-bold text-slate-400 block mb-0.5">Đơn giá (VNĐ)</label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="1000"
+                            inputMode="numeric"
+                            value={row.price}
+                            onChange={(e) =>
+                              setCustomDebtRows((rows) =>
+                                rows.map((r, i) => (i === idx ? { ...r, price: e.target.value } : r))
+                              )
+                            }
+                            placeholder="VD: 15000"
+                            className="w-full px-3 py-2 rounded-xl bg-black/5 dark:bg-white/[0.04] text-sm font-extrabold text-amber-500"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold uppercase text-slate-400 block mb-1">Ghi chú (tùy chọn)</label>
+                  <input
+                    value={customDebtNote}
+                    onChange={(e) => setCustomDebtNote(e.target.value)}
+                    placeholder="Ví dụ: Mua lẻ buổi chiều, cuối tuần trả..."
+                    className="w-full px-3.5 py-2.5 rounded-xl glass-panel text-sm"
+                  />
+                </div>
+
+                <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] text-slate-400">Tổng tiền ghi nợ</div>
+                    <div className="text-lg font-extrabold text-amber-500">{formatVND(customDebtTotal)}</div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={customDebtTotal <= 0}
+                    onClick={handleSaveCustomDebt}
+                    className="px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 font-extrabold text-xs sm:text-sm shadow-glow disabled:opacity-40 flex items-center gap-2"
+                  >
+                    <NotebookPen className="w-4 h-4" /> Lưu sổ nợ
+                  </button>
+                </div>
+              </div>
+            ) : (
+            <>
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-extrabold text-sm sm:text-base flex items-center gap-2">
@@ -865,6 +1089,8 @@ export default function AdminDashboard({
                 <NotebookPen className="w-4 h-4" /> Ghi nợ
               </button>
             </div>
+            </>
+            )}
           </div>
 
           {/* Ledger */}
