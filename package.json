@@ -1,7 +1,7 @@
 {
   "name": "khanh-nhan-qr-menu",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "canvas-confetti": "^1.9.3",
+    "firebase": "^11.0.2",
     "framer-motion": "^11.15.0",
     "lucide-react": "^0.468.0",
     "qrcode.react": "^4.2.0",

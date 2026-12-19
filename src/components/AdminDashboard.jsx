@@ -537,9 +537,9 @@ export default function AdminDashboard({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="font-extrabold text-base sm:text-lg tracking-tight truncate">ADMIN • KHÁNH NHÂN</h1>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Real-time
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${syncService.isCloudMode() ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}`}>
+                <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${syncService.isCloudMode() ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                {syncService.isCloudMode() ? 'Cloud Real-time' : 'Local'}
               </span>
             </div>
             <p className="text-[11px] text-slate-400 truncate">Đơn hàng • Sổ Ghi nợ • Quản lý giá • Quản lý sản phẩm</p>
